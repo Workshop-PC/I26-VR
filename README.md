@@ -1,3 +1,5 @@
+> **Work in progress: a VR fork of I26.** Seated cockpit play in a headset, with hands on the wheel. Not ready to play; nothing to download from this fork yet. The game itself is [vahokif/I26](https://github.com/vahokif/I26).
+
 <img width="550" height="36" alt="SOMEWHERE IN THE SOUTHWEST..." src="https://github.com/user-attachments/assets/fe88d0e6-128e-4a78-b573-138f98486eab" />
 
 &nbsp;
