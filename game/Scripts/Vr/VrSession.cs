@@ -59,6 +59,7 @@ public partial class VrSession : Node
         _beforeWhy = _pending;
         _pending = null;
         XRServer.CenterOnHmd(XRServer.RotationMode.ResetButKeepTilt, false);   // seated: the head onto the origin, height too
+        VrRecorders.Mark($"recentre ({_beforeWhy})");   // the head and camera lines jump together here: not jitter
     }
 
     private void LongPress(double delta)

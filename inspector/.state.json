@@ -1,10 +1,15 @@
 {
  "seen": [
+  "game/Scripts/Vr/GhostHand.cs",
+  "game/Scripts/Vr/JitterLog.cs",
+  "game/Scripts/Vr/OpenXrRuntime.cs",
   "game/Scripts/Vr/Vr.cs",
+  "game/Scripts/Vr/VrRecorders.cs",
   "game/Scripts/Vr/VrRig.cs",
   "game/Scripts/Vr/VrScale.cs",
-  "game/Scripts/Vr/VrSession.cs"
+  "game/Scripts/Vr/VrSession.cs",
+  "tests/I76.Game.Tests/BeG0nERecorderTests.cs"
  ],
- "next_id": 3,
- "current_session": "96097b0d-e59d-4b09-9f36-1fd92688af12"
+ "next_id": 7,
+ "current_session": "574bc71e-e2db-434d-8513-d315cd37114c"
 }

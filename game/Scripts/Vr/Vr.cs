@@ -69,6 +69,8 @@ public static class Vr
         GD.Print($"vr: on ({xr.GetName()}), mirror at most {MirrorCap}, refresh {xr.DisplayRefreshRate:0.#} Hz of [{string.Join(", ", xr.GetAvailableDisplayRefreshRates())}]");
         // the session node outlives Main's scene (a reload after the installer or the game chooser)
         host.GetTree().Root.CallDeferred(Node.MethodName.AddChild, new VrSession { Name = "VrSession" });
+        // BeG0nE's jitter recorder: writes only while the headset session runs (Lanes PROTOCOL section 18)
+        VrRecorders.Start(xr, host.GetTree().Root);
     }
 
     /// <summary>The mirror mode the player chose, held to <see cref="MirrorCap"/> in VR.</summary>
