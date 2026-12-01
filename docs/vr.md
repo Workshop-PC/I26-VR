@@ -25,12 +25,19 @@ game says `vr: --xr-mode given but OpenXR is not initialised` and runs flat. `I7
 - `Cockpit.Head`: in VR the glance keys, look stick, mouse, head sway and target glance are skipped and the camera is
   never written; the head's angles are read back, so the side-window arms, the reticle rule and "looking away" follow
   the real head.
+- `JitterLog.cs`, `GhostHand.cs`: C# ports of the BeG0nE recorders from the Lanes plugin (`jitterlog.h`, `ghosthand.h`),
+  writing the same files to `%LOCALAPPDATA%\BeG0nE\jitter` and `...\ghost-hand` while a headset session runs, and nothing
+  in flat play. Tested against the plugin's own checkers (`tests/I76.Game.Tests/BeG0nERecorderTests.cs`).
+- `VrRecorders.cs`: the jitter recorder in the session: the head as tracked, the camera as placed (both in the origin's
+  space), each controller with its tracked flag, every picture, and marks for the session's states and each recentre.
+  Ghost Hand is wired with the wheel grab.
 
 Not yet: the other views (chase, cut-scenes, binoculars) on a screen in front of the player, the menus and HUD on a
-panel (the 2D layers still draw flat), the 3D wheel, the triggers, the jitter and hand recorders.
+panel (the 2D layers still draw flat), the 3D wheel, the triggers.
 
 ## What the log says
 
 Every VR line starts `vr:`. In order: the defaults set, the scale and which lever took (eye buffer before -> after),
-`vr: on` with the refresh rate, the session's state, and each recentre with the head's offset from the eye before and
+`vr: on` with the refresh rate, `vr: BeG0nE jitter recorder ready` with the runtime's name, `vr: jitter log <file>` once the
+session begins, the session's state, and each recentre with the head's offset from the eye before and
 after.
