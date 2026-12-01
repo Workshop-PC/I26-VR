@@ -10,8 +10,17 @@ namespace I76.Game.Vr;
 /// </summary>
 public static class VrRig
 {
-    /// <summary>The origin last built: the one the headset uses (only one origin is current).</summary>
-    public static XROrigin3D? Origin { get; private set; }
+    /// <summary>
+    /// The origin last built: the one the headset uses (only one origin is current). Null once that origin is freed: a mission
+    /// reload (the menu's Replay) frees the old car with its origin, and IsInsideTree on a freed node throws
+    /// ObjectDisposedException (the first simulator run, 2026-12-01: 21 throws from VrSession after a Replay).
+    /// </summary>
+    public static XROrigin3D? Origin
+    {
+        get => GodotObject.IsInstanceValid(_origin) ? _origin : null;
+        private set => _origin = value;
+    }
+    private static XROrigin3D? _origin;
 
     /// <summary>A hand's marker until hands are modelled: a small block where the controller's grip is (metres; the game's units are metres).</summary>
     private static readonly Vector3 HandBlock = new(0.04f, 0.03f, 0.10f);
