@@ -235,6 +235,7 @@ public partial class CarNode : Node3D
             if (ring6 is not null) { Rtc6 = new MeshInstance3D { Mesh = ring6, Name = "Ring6", Visible = false, Layers = CockpitLayer }; _cockpit.AddChild(Rtc6); }
         }
         Eye = Coords.ToGodot(eye);
+        if (I76.Game.Vr.Vr.On) { CockpitCamera = I76.Game.Vr.VrRig.Build(this, Eye, 0.05f, 20000, CockpitLayer); return; }   // I26-VR: the tracked head at the eye
         CockpitCamera = new Camera3D { Name = "Eye", Position = Eye, Fov = 70, Near = 0.05f, Far = 20000 };
         AddChild(CockpitCamera);
     }

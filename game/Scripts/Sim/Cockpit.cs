@@ -231,7 +231,7 @@ public partial class Cockpit : Node
         _state = 2;
         if (Node3D.Rtc1 is { } r1) r1.Visible = !on;
         if (Node3D.Rtc6 is { } r6) r6.Visible = on;
-        if (!on && Node3D.CockpitCamera is { } cam) { cam.Basis = Basis.FromEuler(new Vector3(-_pitch, 0, 0), EulerOrder.Yxz); cam.Fov = I76.Sim.Views.ViewFov.Main; }
+        if (!on && !I76.Game.Vr.Vr.On && Node3D.CockpitCamera is { } cam) { cam.Basis = Basis.FromEuler(new Vector3(-_pitch, 0, 0), EulerOrder.Yxz); cam.Fov = I76.Sim.Views.ViewFov.Main; }
     }
 
     /// <summary>The glance in mode 2, per frame (a sim tick; 30 a second on the original's reference machine): yaw in integer degrees; pitch and roll stay 0.</summary>
@@ -318,6 +318,7 @@ public partial class Cockpit : Node
 
     private void Head(float dt)
     {
+        if (I76.Game.Vr.Vr.On) { VrHead(); return; }   // I26-VR: the tracked head, read and never written
         var (sx, sy) = Controls.LookStick;
         _pose = _look.Update(sx, sy);
         _freeLooking = false;
@@ -407,6 +408,33 @@ public partial class Cockpit : Node
         // arms rise past ±58° / 53° to the side windows (the handguns): the sim moves them with the next tick
         _wantArm[0] = (_state == 4 || _mouseHead.HasOffset) && _yaw > 1.0123f;
         _wantArm[1] = (_state == 0 || _mouseHead.HasOffset) && _yaw < -0.9250f;
+    }
+
+    // ---- I26-VR: the tracked head ----
+
+    /// <summary>In VR the head turns where the player looks past this (the original's nearest glance pose is 45°): the 2D panels and the gun go off, as for a glance.</summary>
+    private const float VrAwayYaw = 45 * Mathf.Pi / 180, VrAwayPitch = 30 * Mathf.Pi / 180;
+
+    /// <summary>
+    /// VR: the headset places the camera (the XR origin sits at the eye, on the car), so the glance machine, the look stick, the mouse,
+    /// the capture hooks, the target glance and the head sway are all skipped and the camera is never written. The head's angles are
+    /// read back into _yaw / _pitch / _roll (the inverse of Head's Basis.FromEuler(-pitch, -yaw, roll)), so the arms, LookingAway
+    /// and the reticle rule follow the real head.
+    /// </summary>
+    private void VrHead()
+    {
+        if (MouseCamera.CockpitActive) MouseCamera.Take();   // drained, as when the free look is not allowed
+        _mouseHead.Reset();
+        _state = 2;
+        if (Node3D.CockpitCamera is { } cam)
+        {
+            var e = cam.Basis.GetEuler(EulerOrder.Yxz);
+            (_pitch, _yaw, _roll) = (-e.X, -e.Y, e.Z);
+        }
+        _freeLooking = MathF.Abs(_yaw) > VrAwayYaw || MathF.Abs(_pitch) > VrAwayPitch;
+        // the arms rise past ±58° / 53° to the side windows, from the head alone (Head also needs the glance state or the mouse)
+        _wantArm[0] = _yaw > 1.0123f;
+        _wantArm[1] = _yaw < -0.9250f;
     }
 
     // ---- head sway: the eye tilts with the car's acceleration; view only ----
@@ -1007,7 +1035,7 @@ public partial class Cockpit : Node
     public int MirrorSetting
     {
         get => _mirrorSetting;
-        set { _mirrorSetting = System.Math.Clamp(value, 0, 2); _mirrorMode = _mirrorSetting; ApplyMirrorMode(); }
+        set { _mirrorSetting = System.Math.Clamp(I76.Game.Vr.Vr.Mirror(value), 0, 2); _mirrorMode = _mirrorSetting; ApplyMirrorMode(); }   // I26-VR: held to Vr.MirrorCap in VR
     }
     private int _mirrorSetting = 2;
 

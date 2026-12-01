@@ -250,6 +250,7 @@ public partial class Main : Node3D
             GetTree().Quit(1);
             return;
         }
+        I76.Game.Vr.Vr.Start(this);   // I26-VR: OpenXR, when Godot was started with --xr-mode on; before the frame limiter and render scale read it
         var first = I76.Game.Shell.ShellSettings.Load();
         FrameLimiter.Apply(first);   // Max FPS and VSync, from the first frame
         WindowApplier.Apply(first, atStart: true);   // Resolution: a saved window size

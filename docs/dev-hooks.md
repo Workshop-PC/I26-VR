@@ -237,6 +237,16 @@ Kinds: **capture** (put the game in a known state for a screenshot), **test** (d
 | `I76_MOVIE_DEBAND`, `I76_MOVIE_DEBLOCK` | tuning | `1` turns on movie debanding; `0` turns the deblock off. |
 | `I76_MODERN_ROLL`, `I76_MODERN_TUNE`, `I76_DEBUG_MODERN` | tuning | Modern Physics: start rolled over by N degrees, set tuning fields by name (`GripScale=0.7,...`), debug output. |
 
+## VR (the I26-VR fork, docs/vr.md)
+
+Read only when Godot was started with `--xr-mode on` and OpenXR came up; flat play never reads them.
+
+| Variable | Kind | What it does |
+|---|---|---|
+| `I76_VR_SCALE` | tuning | The render scale per axis of the headset's recommended eye buffer, 0.5 to 1.5 (default 0.8). Set through OpenXR's render-target multiplier; the log's `vr: scale` line says whether it took or the 3D view was scaled instead. |
+| `I76_VR_MIRROR` | tuning | The rear mirror's highest mode in VR: `0` off (default), `1` objects only, `2` full. The ` key still cycles it. |
+| `I76_DRAW_DISTANCE`, `I76_VEG_PLANTS`, `I76_CRASH_BLUR`, `I76_SMOKE_LAYER` | tuning | In VR each starts at `0` (Draw Distance Original, plants off, Crash Blur off, no smoke layer) unless set by the player, whose value is kept (the log says which). |
+
 ## Developer panel
 
 A plain panel over the paused mission for testing and comparisons, off for players. It is on with `--dev`,

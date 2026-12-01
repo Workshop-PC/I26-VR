@@ -1,0 +1,10 @@
+{
+ "seen": [
+  "game/Scripts/Vr/Vr.cs",
+  "game/Scripts/Vr/VrRig.cs",
+  "game/Scripts/Vr/VrScale.cs",
+  "game/Scripts/Vr/VrSession.cs"
+ ],
+ "next_id": 3,
+ "current_session": "22953090-2be8-4aa2-b877-657d571791d6"
+}

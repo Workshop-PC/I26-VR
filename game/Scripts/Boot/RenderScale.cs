@@ -59,6 +59,7 @@ public static class RenderScale
     private static void Set(Window root)
     {
         root.Scaling3DMode = Viewport.Scaling3DModeEnum.Bilinear;
-        root.Scaling3DScale = Capped(Scale(_choice), root.Size);
+        // I26-VR: the eye buffers' size is the headset's; the scale is VrScale's (1 when OpenXR's multiplier took, else the VR scale)
+        root.Scaling3DScale = I76.Game.Vr.Vr.On ? I76.Game.Vr.Vr.ViewScale : Capped(Scale(_choice), root.Size);
     }
 }

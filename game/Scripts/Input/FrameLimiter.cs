@@ -36,6 +36,7 @@ public static class FrameLimiter
     /// </summary>
     public static void ForBuild(I76.Game.Shell.ShellSettings s)
     {
+        if (I76.Game.Vr.Vr.On) return;   // I26-VR: OpenXR paces the frames (Vr.Start set no cap, no VSync)
         int cap = FrameLimit.Fps(s.MaxFps);
         Engine.MaxFps = cap == 0 && !s.VSync ? 0 : System.Math.Max(cap, BuildFps);
         if (s.VSync) DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Mailbox);
@@ -45,6 +46,7 @@ public static class FrameLimiter
 
     public static void Apply(I76.Game.Shell.ShellSettings s)
     {
+        if (I76.Game.Vr.Vr.On) return;   // I26-VR: as ForBuild
         Engine.MaxFps = FrameLimit.Fps(s.MaxFps);
         DisplayServer.WindowSetVsyncMode(s.VSync ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
     }

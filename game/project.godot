@@ -249,3 +249,8 @@ texture={
 "compress/mode": 2,
 "mipmaps/generate": true
 }
+
+[xr]
+
+; I26-VR: the multiview shader variants (both eyes in one pass); OpenXR itself starts only with --xr-mode on (docs/vr.md)
+shaders/enabled=true
