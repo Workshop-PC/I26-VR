@@ -100,7 +100,9 @@ public partial class ExitWatchdog : Node
 
     public override void _Notification(int what)
     {
-        if (what == NotificationWMCloseRequest) EngineThreads.QuitWhenDone(GetTree());
+        if (what != NotificationWMCloseRequest) return;
+        GD.Print("quit: window close request");   // which close reached the game window (VR quit hang, 2026-12-01)
+        EngineThreads.QuitWhenDone(GetTree());
     }
 
     // the SceneTree is being finalized: our threads that make engine resources are waited for (EngineThreads), then what
