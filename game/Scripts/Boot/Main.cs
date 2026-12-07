@@ -462,7 +462,9 @@ public partial class Main : Node3D
             // back out to black with the mission held still, then the briefing or the mission itself
             GetTree().Paused = true;
             MissionBuilder.Trace("loading card: fade out");
+            _cardFading = true;   // I26-VR: named in the pause log (MainPauseWatch.cs)
             await loading.FadeOut();
+            _cardFading = false;
             GetTree().Paused = false;
             loading.QueueFree();
             MissionBuilder.Trace("loading card gone");
