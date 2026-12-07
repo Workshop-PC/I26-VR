@@ -15,8 +15,8 @@ namespace I76.Game.Vr;
 /// </list>
 /// P and C are in the same space (the origin's), which the checker needs: it compares the camera's yaw with the pose's. The car's own
 /// turning is in neither. <see cref="SpaceCheck"/> marks the log if the two ever disagree while the head is still.
-/// Ghost Hand (<see cref="GhostHand"/>) is named here and wired with the wheel grab (VR-DESIGN section 5, step f): until then the game draws
-/// no hand of its own, so there is nothing to compare the controllers with.
+/// Ghost Hand (<see cref="GhostHand"/>, board row I26-011, VR-DESIGN section 16) opens and closes with the same session, and is fed
+/// from this same last node each frame by <see cref="WheelGhost"/>: both controllers, the hand on tilt steering's wheel, the grabs.
 /// </summary>
 public partial class VrRecorders : Node
 {
@@ -32,6 +32,7 @@ public partial class VrRecorders : Node
     private static float _lastPoseYaw, _poseYaw;
     private static bool _havePose;
     private int _sinceSpaceMark = SpaceMarkEveryFrames;
+    private static readonly WheelGhost Wheel = new(GhostHand.Shared);
 
     /// <summary>Called once from <see cref="Vr.Start"/> when OpenXR is up.</summary>
     public static void Start(OpenXRInterface xr, Node root)
@@ -53,7 +54,7 @@ public partial class VrRecorders : Node
         {
             Name = "VrRecorders", ProcessPriority = int.MaxValue, ProcessMode = ProcessModeEnum.Always,
         });
-        GD.Print($"vr: BeG0nE jitter recorder ready, runtime {runtime} (a file in %LOCALAPPDATA%\\BeG0nE\\jitter once the session begins)");
+        GD.Print($"vr: BeG0nE jitter and Ghost Hand recorders ready, runtime {runtime} (files in %LOCALAPPDATA%\\BeG0nE\\jitter and \\ghost-hand once the session begins)");
     }
 
     /// <summary>A free-text line in the jitter log (a recentre, the theatre switching, ...); nothing when no session runs.</summary>
@@ -61,10 +62,12 @@ public partial class VrRecorders : Node
 
     private static void On(string why)
     {
-        bool was = JitterLog.Shared.IsOn;
+        bool was = JitterLog.Shared.IsOn, ghostWas = GhostHand.Shared.IsOn;
         JitterLog.Shared.VrOn();
         JitterLog.Shared.Mark(why);
         if (!was && JitterLog.Shared.FilePath is { } f) GD.Print($"vr: jitter log {f}");
+        GhostHand.Shared.VrOn();
+        if (!ghostWas && GhostHand.Shared.FilePath is { } g) GD.Print($"vr: Ghost Hand log {g}");
     }
 
     private static void Off()
@@ -92,7 +95,9 @@ public partial class VrRecorders : Node
 
     public override void _Process(double delta)
     {
-        if (!JitterLog.Shared.IsOn || VrRig.Origin is not { } o || !o.IsInsideTree()) return;
+        if (VrRig.Origin is not { } o || !o.IsInsideTree()) return;
+        if (GhostHand.Shared.IsOn) FeedGhostHand(o);
+        if (!JitterLog.Shared.IsOn) return;
         if (o.GetNodeOrNull<XRCamera3D>("Eye") is { } cam)
         {
             Transform3D t = cam.Transform;
@@ -107,6 +112,24 @@ public partial class VrRecorders : Node
             Quaternion q = t.Basis.GetRotationQuaternion();
             JitterLog.Shared.HandQ(c.Tracker.ToString() == "left_hand" ? 'L' : 'R', c.GetHasTrackingData(), q.X, q.Y, q.Z, q.W, t.Origin.X, t.Origin.Y, t.Origin.Z);
         }
+    }
+
+    /// <summary>One Ghost Hand frame: both controllers in the origin's space (as the jitter log's L/R) and tilt steering's wheel.</summary>
+    private static void FeedGhostHand(XROrigin3D o)
+    {
+        var (steer, pedal, settings) = TiltSteer.Sent;
+        Wheel.Frame(HandOf(o, "LeftHand", true), HandOf(o, "RightHand", false), TiltSteer.WheelLive, steer, pedal, settings);
+    }
+
+    private static WheelHand HandOf(XROrigin3D o, string node, bool left)
+    {
+        if (o.GetNodeOrNull<XRController3D>(node) is not { } c) return default;
+        Transform3D t = c.Transform;
+        var pos = new System.Numerics.Vector3(t.Origin.X, t.Origin.Y, t.Origin.Z);
+        var forward = new System.Numerics.Vector3(-t.Basis.Z.X, -t.Basis.Z.Y, -t.Basis.Z.Z);
+        var up = new System.Numerics.Vector3(t.Basis.Y.X, t.Basis.Y.Y, t.Basis.Y.Z);
+        var (holds, gripDown, roll) = TiltSteer.HandNow(left, forward, up);
+        return new WheelHand(true, c.GetHasTrackingData(), pos, forward, up, (float)c.GetFloat("grip"), gripDown, holds, roll);
     }
 
     /// <summary>

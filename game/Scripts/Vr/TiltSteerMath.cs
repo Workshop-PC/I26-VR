@@ -49,6 +49,26 @@ public static class TiltSteerMath
         return System.MathF.CopySign(System.MathF.Min(1f, o), rollDeg);
     }
 
+    /// <summary>
+    /// <see cref="Steer"/> backwards: the roll (degrees, + left) a hand on a wheel turned by <paramref name="steer"/> would show
+    /// (I26-011, Ghost Hand's drawn hand). Exact between the deadzone and full lock; a steer of 0 is a level wheel, full lock is
+    /// <see cref="TiltSettings.Range"/>, so a hand rolled past either reads as a gap between the hand and the wheel.
+    /// </summary>
+    public static float WheelRoll(float steer, TiltSettings s)
+    {
+        float o = System.MathF.Min(1f, System.MathF.Abs(steer));
+        if (o <= 0f) return 0f;
+        float y = s.AntiDeadzone >= 1f ? 1f : System.MathF.Max(0f, (o - s.AntiDeadzone) / (1f - s.AntiDeadzone));
+        float x = System.MathF.Pow(y, 1f / System.MathF.Max(0.001f, s.Curve));
+        float span = System.MathF.Max(0.001f, s.Range - s.Deadzone);
+        float roll = System.MathF.CopySign(s.Deadzone + x * span, steer);
+        return s.Invert ? -roll : roll;
+    }
+
+    /// <summary><paramref name="v"/> rolled <paramref name="leftDeg"/> degrees to the left about <paramref name="forward"/> (the sense <see cref="RollLeftDegrees"/> reads).</summary>
+    public static Vector3 RollLeft(Vector3 v, Vector3 forward, float leftDeg)
+        => Vector3.Transform(v, Quaternion.CreateFromAxisAngle(Vector3.Normalize(forward), -leftDeg * (System.MathF.PI / 180f)));
+
     /// <summary>A trigger's travel (0..1) to a pedal's (0..1): its own deadzone, then its curve.</summary>
     public static float Pedal(float trigger, TiltSettings s)
     {

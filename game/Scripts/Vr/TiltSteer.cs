@@ -24,6 +24,8 @@ public static class TiltSteer
     public const string SettingsPath = "user://tilt.cfg";
     private const float GripOn = 0.6f, GripOff = 0.4f;   // grip travel that takes and lets go of the wheel (a gap, so a half-squeeze does not flicker)
     private const ulong ReloadEveryMs = 1000, LogEveryMs = 2000;
+    /// <summary>The wheel counts as there to take (Ghost Hand, <see cref="WheelLive"/>) while SimDriver asked for the input this recently: a tick is 50 ms.</summary>
+    private const ulong LiveMs = 250;
 
     private sealed class Hand
     {
@@ -38,7 +40,8 @@ public static class TiltSteer
     private static TiltSettings _s = new();
     private static ulong _checkedMs, _fileTime, _frame = ulong.MaxValue, _lastUs, _logMs;
     private static bool _loaded;
-    private static float _steer;
+    private static float _steer, _pedal;
+    private static ulong _appliedMs;
     private static (short Steer, short Throttle, bool Steering)? _read;
     private static readonly bool Log = System.Environment.GetEnvironmentVariable("I76_TILT_LOG") == "1";
 
@@ -49,7 +52,9 @@ public static class TiltSteer
     /// </summary>
     public static void Apply(ref CarInput input, CarButtons held)
     {
-        if (!Vr.On || ReadFrame() is not { } r) return;
+        if (!Vr.On) return;
+        _appliedMs = Time.GetTicksMsec();
+        if (ReadFrame() is not { } r) return;
         if ((held & (CarButtons.SteerLeft | CarButtons.SteerRight)) != 0) return;
         short throttle = r.Throttle;
         if (!_s.Pedals)
@@ -101,9 +106,7 @@ public static class TiltSteer
             }
             else if (!want) LetGo(h, "lets go");
             if (!h.Engaged) continue;
-            h.Roll = _s.Center == TiltCenter.Grab
-                ? TiltSteerMath.RollLeftDegrees(h.NeutralForward, h.NeutralUp, up)
-                : TiltSteerMath.RollLeftDegrees(forward, TiltSteerMath.LevelUp(forward, N.Vector3.UnitY), up) - _s.CenterOffset;
+            h.Roll = RollOf(h, forward, up);
             sum += h.Roll; n++;
         }
 
@@ -115,6 +118,7 @@ public static class TiltSteer
             float rt = Trigger(origin, Right.Node), lt = Trigger(origin, Left.Node);
             pedal = TiltSteerMath.Pedal(rt, _s) - TiltSteerMath.Pedal(lt, _s);
         }
+        _pedal = pedal;
         if (n == 0 && pedal == 0f) return null;
         _read = (TiltSteerMath.ToAxis(_steer), TiltSteerMath.ToAxis(pedal), n > 0);
         if (Log && n > 0 && Time.GetTicksMsec() - _logMs >= LogEveryMs)
@@ -124,6 +128,29 @@ public static class TiltSteer
                 $"tilt: roll L {(Left.Engaged ? $"{Shown(Left.Roll):+0.0;-0.0;0.0}°" : "off")} R {(Right.Engaged ? $"{Shown(Right.Roll):+0.0;-0.0;0.0}°" : "off")} -> steer {Shown(_steer, 3):+0.000;-0.000;0.000}, pedal {Shown(pedal, 2):+0.00;-0.00;0.00}"));
         }
         return _read;
+    }
+
+    /// <summary>A hand's roll from centre (degrees, + left) for a grip pose's forward and up, against the centre it took the wheel with.</summary>
+    private static float RollOf(Hand h, N.Vector3 forward, N.Vector3 up) => _s.Center == TiltCenter.Grab
+        ? TiltSteerMath.RollLeftDegrees(h.NeutralForward, h.NeutralUp, up)
+        : TiltSteerMath.RollLeftDegrees(forward, TiltSteerMath.LevelUp(forward, N.Vector3.UnitY), up) - _s.CenterOffset;
+
+    // ----- for Ghost Hand (I26-011, WheelGhost): reads only, nothing here changes how tilt steering steers -----
+
+    /// <summary>Tilt steering is on and a car is being driven: SimDriver asked for the input within <see cref="LiveMs"/>.</summary>
+    public static bool WheelLive => _s.On && _appliedMs != 0 && Time.GetTicksMsec() - _appliedMs <= LiveMs;
+
+    /// <summary>The steer and pedal last sent (−1..+1; the steer after smoothing, + left) and the settings they came through.</summary>
+    public static (float Steer, float Pedal, TiltSettings Settings) Sent => (_steer, _pedal, _s);
+
+    /// <summary>
+    /// A hand as tilt steering last left it (holding the wheel, its grip counted as held) and its roll NOW, for this frame's pose:
+    /// the hands are read at each tick, Ghost Hand every frame, so the gap between the two is the wait for the next tick.
+    /// </summary>
+    public static (bool Holds, bool GripDown, float Roll) HandNow(bool left, N.Vector3 forward, N.Vector3 up)
+    {
+        var h = left ? Left : Right;
+        return (h.Engaged, h.GripWas, h.Engaged ? RollOf(h, forward, up) : 0f);
     }
 
     /// <summary>A value rounded for the log, a negative zero made plain zero (it printed "-+0.0" in the 2026-12-07 run).</summary>
@@ -143,7 +170,7 @@ public static class TiltSteer
     {
         LetGo(Left, "is gone");
         LetGo(Right, "is gone");
-        _steer = 0f;
+        _steer = _pedal = 0f;
     }
 
     /// <summary>Reads the tuning file when it is new or changed (looked at once a second); writes it with the defaults when missing.</summary>
