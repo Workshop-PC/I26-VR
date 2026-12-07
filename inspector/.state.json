@@ -14,9 +14,11 @@
   "game/Scripts/Vr/VrRig.cs",
   "game/Scripts/Vr/VrScale.cs",
   "game/Scripts/Vr/VrSession.cs",
+  "game/Scripts/Vr/WheelGhost.cs",
   "tests/I76.Game.Tests/BeG0nERecorderTests.cs",
-  "tests/I76.Game.Tests/TiltSteerMathTests.cs"
+  "tests/I76.Game.Tests/TiltSteerMathTests.cs",
+  "tests/I76.Game.Tests/WheelGhostTests.cs"
  ],
- "next_id": 11,
- "current_session": "33b83c9f-d430-4eff-8177-eb7c9f2804b3"
+ "next_id": 14,
+ "current_session": "b551d234-5216-4c27-a0c8-f60bedb0fb61"
 }
