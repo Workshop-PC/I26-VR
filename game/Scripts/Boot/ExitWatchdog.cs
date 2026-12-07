@@ -37,14 +37,20 @@ namespace I76.Game.Boot;
 /// "hung until the timeout and crashed on exit"). Now the signal is taken, the
 /// main loop quits at its next frame (exit code 143, as for a SIGTERM), and the
 /// watch above starts at once, in case the main loop is not coming back.
+///
+/// I26-VR: the watch also starts when the quit is asked (<see cref="Arm"/>, from EngineThreads.QuitWhenDone), not only once
+/// the main loop has ended, so a quit that never reaches the end of the main loop is ended too; and the process is ended
+/// through EngineThreads.End (TerminateProcess on Windows, _exit elsewhere), where it used to call libc.so.6 on every system.
 /// </summary>
 public partial class ExitWatchdog : Node
 {
     private const int NudgeAfterMs = 1500, NudgeEveryMs = 250, ExitAfterMs = 15000;
     private static bool _added;
     private static PosixSignalRegistration? _winch, _term;
-    private static volatile bool _wayland, _termRequested;
+    private static volatile bool _wayland, _termRequested, _treeGone;
     private static int _watching;
+    /// <summary>Environment.TickCount64 at which the watch ends the process (only ever brought nearer).</summary>
+    private static long _deadline = long.MaxValue;
     private static bool _off;
     private bool _quitting;
 
@@ -84,6 +90,7 @@ public partial class ExitWatchdog : Node
                 if (_termRequested) return;
                 _termRequested = true;
                 ExitCode = 143;
+                EndWithin(ExitAfterMs);
                 StartWatch();
             });
         }
@@ -110,25 +117,53 @@ public partial class ExitWatchdog : Node
     public override void _ExitTree()
     {
         EngineThreads.DrainAtExit(ExitCode);
-        if (!_off) StartWatch();
+        if (_off) return;
+        _treeGone = true;
+        EndWithin(ExitAfterMs);
+        StartWatch();
     }
 
-    private static void StartWatch()
+    /// <summary>
+    /// A quit was asked (EngineThreads.QuitWhenDone, on the main thread): the watch starts now and ends the process if it is
+    /// not out within <paramref name="graceMs"/> (the quit's own wait for our threads) plus the usual 15 s. The main loop's end
+    /// brings that nearer (15 s from then), as before.
+    /// </summary>
+    public static void Arm(int graceMs)
     {
-        if (System.OperatingSystem.IsMacOS()) return;   // the watch ends the process through libc.so.6 (Linux): nothing of it on macOS
-        if (System.Threading.Interlocked.Exchange(ref _watching, 1) != 0) return;
-        new System.Threading.Thread(Watch) { IsBackground = true, Name = "I76 exit watchdog" }.Start();
+        if (_off) return;
+        EndWithin(graceMs + ExitAfterMs);
+        if (StartWatch()) GD.Print($"exit watchdog: armed at the quit request (the process is ended if it is not out in {(graceMs + ExitAfterMs) / 1000} s)");
     }
 
-    /// <summary>Off the main thread, calling nothing of Godot's (it is being torn down): the console and libc only.</summary>
+    private static void EndWithin(int ms)
+    {
+        long at = System.Environment.TickCount64 + ms, cur;
+        do
+        {
+            cur = System.Threading.Interlocked.Read(ref _deadline);
+            if (at >= cur) return;
+        } while (System.Threading.Interlocked.CompareExchange(ref _deadline, at, cur) != cur);
+    }
+
+    /// <summary>Starts the watch's thread once a run; true when this call started it.</summary>
+    private static bool StartWatch()
+    {
+        if (System.OperatingSystem.IsMacOS()) return false;   // never tried there (EngineThreads.End can end it, but no Mac has run this)
+        if (System.Threading.Interlocked.Exchange(ref _watching, 1) != 0) return false;
+        new System.Threading.Thread(Watch) { IsBackground = true, Name = "I76 exit watchdog" }.Start();
+        return true;
+    }
+
+    /// <summary>Off the main thread, calling nothing of Godot's (it may be being torn down): the console and the OS only.</summary>
     private static void Watch()
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         System.Threading.Thread.Sleep(NudgeAfterMs);
         bool told = false;
-        while (sw.ElapsedMilliseconds < ExitAfterMs)
+        while (System.Environment.TickCount64 < System.Threading.Interlocked.Read(ref _deadline))
         {
-            if (_wayland && FindThread("Wayland Events") is int tid)
+            // the Wayland nudge only once the main loop has ended (or after SIGTERM), as before the watch could start at the quit request
+            if (_wayland && (_treeGone || _termRequested) && FindThread("Wayland Events") is int tid)
             {
                 if (!told) System.Console.Error.WriteLine($"exit watchdog: the exit is held up {sw.ElapsedMilliseconds} ms; waking the Wayland events thread");
                 told = true;
@@ -136,8 +171,10 @@ public partial class ExitWatchdog : Node
             }
             System.Threading.Thread.Sleep(NudgeEveryMs);
         }
-        System.Console.Error.WriteLine($"exit watchdog: still not out after {ExitAfterMs} ms; ending the process (exit code {ExitCode})");
-        Exit(ExitCode);
+        System.Console.Error.WriteLine($"exit watchdog: still not out {sw.ElapsedMilliseconds} ms after the watch began; ending the process (exit code {ExitCode})");
+        System.Console.Error.Flush();
+        System.Console.Out.Flush();
+        EngineThreads.End(ExitCode);
     }
 
     /// <summary>This process's thread of that name (/proc/self/task/*/comm), or null.</summary>
@@ -156,7 +193,4 @@ public partial class ExitWatchdog : Node
 
     [DllImport("libc.so.6", EntryPoint = "tgkill", SetLastError = true)]
     private static extern int Tgkill(int tgid, int tid, int sig);
-
-    [DllImport("libc.so.6", EntryPoint = "_exit")]
-    private static extern void Exit(int status);
 }

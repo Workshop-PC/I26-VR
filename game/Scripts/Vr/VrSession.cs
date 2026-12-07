@@ -36,16 +36,62 @@ public partial class VrSession : Node
     {
         ProcessMode = ProcessModeEnum.Always;   // the pause menu must not hold a recentre
         if (Vr.Xr is not { } xr) return;
-        xr.SessionBegun += () => GD.Print("vr: session begun");
+        xr.SessionBegun += () => { GD.Print("vr: session begun"); Resumed(); };
         xr.SessionFocussed += () => { _focused = true; GD.Print("vr: session focused"); Recentre("the session has focus"); };
         xr.SessionVisible += () => { _focused = false; GD.Print("vr: session visible, not focused (a system menu over it)"); };
-        xr.SessionStopping += () => GD.Print("vr: session stopping");
+        xr.SessionStopping += () => { GD.Print("vr: session stopping"); Stopped(); };
+        xr.SessionLossPending += () => RuntimeEnds("session loss pending");
+        xr.InstanceExiting += () => RuntimeEnds("instance exiting");
         xr.PoseRecentered += () => Recentre("the runtime's own recentre");
         xr.RefreshRateChanged += rate => GD.Print($"vr: refresh rate now {rate:0.#} Hz");
     }
 
+    /// <summary>
+    /// The frames while the session is stopped with no quit asked. Godot ends the session itself at STOPPING (xrEndSession in
+    /// OpenXRAPI::on_state_stopping) and from then on never calls xrWaitFrame, the only thing pacing a VR run (Vr.Start turns VSync
+    /// and the frame cap off): the first simulator run drew ~450 frames a second to nobody. Held to this until the session begins
+    /// again; the runtime's next word is READY (begun again) or EXITING (<see cref="RuntimeEnds"/>).
+    /// </summary>
+    private const int StoppedFps = 30;
+    private bool _stopped, _idleSaid;
+
+    private void Stopped()
+    {
+        if (I76.Game.Boot.EngineThreads.Quitting) return;   // a quit is under way: nothing to hold
+        _stopped = true;
+        _idleSaid = false;
+        Engine.MaxFps = StoppedFps;
+        GD.Print($"vr: session stopped with no quit asked: frames held to {StoppedFps} a second until it begins again or the runtime says exiting");
+    }
+
+    private void Resumed()
+    {
+        if (!_stopped) return;
+        _stopped = false;
+        Engine.MaxFps = 0;   // OpenXR paces the frames again (as Vr.Start left it)
+        GD.Print("vr: session begun again after a stop: frames paced by OpenXR again");
+    }
+
+    /// <summary>
+    /// The runtime is ending VR for good (EXITING: the OpenXR spec's "end the XR experience, do not restart it"; LOSS_PENDING:
+    /// the instance is going). Godot 4.7.2 only emits the signal and goes on running unpaced, so the game quits here, as for the
+    /// window's close button. Not a fall back to flat: Vr.On is fixed for the run (Vr.cs), the cockpit camera is the XR camera,
+    /// and no 2D layer was built for a flat window (notes: VR-DESIGN sections 1 and 12).
+    /// </summary>
+    private void RuntimeEnds(string why)
+    {
+        if (I76.Game.Boot.EngineThreads.Quitting) { GD.Print($"vr: {why} (a quit is under way)"); return; }
+        GD.Print($"vr: {why} with no quit asked: the runtime has ended VR, quitting");
+        I76.Game.Boot.EngineThreads.QuitWhenDone(GetTree());
+    }
+
     public override void _Process(double delta)
     {
+        if (_stopped && !_idleSaid && Vr.Xr?.GetSessionState() == OpenXRInterface.SessionState.Idle)
+        {
+            _idleSaid = true;   // Godot has no signal for IDLE: a log tells "the runtime moved on to IDLE" from "stuck in STOPPING"
+            GD.Print("vr: session idle (ended at the stop; waiting for the runtime to begin it again or say exiting)");
+        }
         if (_before is { } b && Head() is { } now)
         {
             GD.Print($"vr: recentre ({_beforeWhy}): head {Fmt(b.Pos)} yaw {b.YawDeg:0}° -> {Fmt(now.Pos)} yaw {now.YawDeg:0}° from the eye");

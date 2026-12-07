@@ -53,6 +53,9 @@ public static class EngineThreads
         _quitting = true;
         if (_quitPending) return;
         _quitPending = true;
+        // I26-VR: the watch from here, so a quit that never reaches the main loop's end is ended too (with this code)
+        ExitWatchdog.ExitCode = code;
+        ExitWatchdog.Arm(QuitWaitMs);
         var sw = System.Diagnostics.Stopwatch.StartNew();
         bool waited = false;
         while (Busy && sw.ElapsedMilliseconds < QuitWaitMs)
@@ -87,8 +90,8 @@ public static class EngineThreads
         End(code);
     }
 
-    /// <summary>Ends the process at once: no teardown, no exit handlers.</summary>
-    private static void End(int code)
+    /// <summary>Ends the process at once: no teardown, no exit handlers (also ExitWatchdog's last step).</summary>
+    internal static void End(int code)
     {
         if (System.OperatingSystem.IsWindows()) TerminateProcess(GetCurrentProcess(), (uint)code);
         else if (System.OperatingSystem.IsMacOS()) ExitMac(code);
