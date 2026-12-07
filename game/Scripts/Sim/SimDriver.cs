@@ -360,6 +360,7 @@ public partial class SimDriver : Node
         var input = new CarInput { Buttons = b };
         if (Controls.AxesActive && (b & (CarButtons.ThrottleUp | CarButtons.ThrottleDown | CarButtons.SteerLeft | CarButtons.SteerRight)) == 0)
         { input.Buttons |= CarButtons.Analog; input.Throttle = Controls.AxisThrottle; input.Steer = Controls.AxisSteer; }
+        I76.Game.Vr.TiltSteer.Apply(ref input, b);   // I26-VR: tilt steering and trigger pedals (Vr/TiltSteer.cs)
         return input;
     }
 
@@ -394,6 +395,7 @@ public partial class SimDriver : Node
         if (_autoTarget && Combat is { } ac && Player?.Sim is { } ap && ac.RadarTarget.GetValueOrDefault(ap) is null) c |= CarCommands.TargetNearest;
         var input = new CarInput { Buttons = b, Commands = c };
         if (analog) { input.Buttons |= CarButtons.Analog; input.Throttle = Controls.AxisThrottle; input.Steer = Controls.AxisSteer; }
+        I76.Game.Vr.TiltSteer.Apply(ref input, b);   // I26-VR: tilt steering and trigger pedals (Vr/TiltSteer.cs)
         // the port's Auto Reverse (Play Options): the keys rewritten here, so the sim and the wire are the original's
         if (AutoReverse && Player?.Sim is { ObjectClass: 1 } car && (car.Flags & I76.Sim.Vehicles.VehicleFlags.Dead) == 0)
         {

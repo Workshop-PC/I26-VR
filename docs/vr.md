@@ -33,7 +33,32 @@ game says `vr: --xr-mode given but OpenXR is not initialised` and runs flat. `I7
   Ghost Hand is wired with the wheel grab.
 
 Not yet: the other views (chase, cut-scenes, binoculars) on a screen in front of the player, the menus and HUD on a
-panel (the 2D layers still draw flat), the 3D wheel, the triggers.
+panel (the 2D layers still draw flat), the 3D wheel.
+
+## Tilt steering and the trigger pedals
+
+`TiltSteer.cs`, `TiltSteerMath.cs`: squeeze a controller's grip and roll the wrist to steer, as if holding a wheel; let go
+and the car steers straight. Either hand steers, both together steer with the mean of the two. The right trigger
+accelerates, the left trigger brakes (Auto Reverse works as with a pad). A steer key held still wins.
+
+It is tuned in `%APPDATA%\I26\tilt.cfg`, written with every setting at its default and a line on what it does the first
+time a VR mission starts. The game re-reads it within a second of a change, so it can be tuned while driving:
+
+- `range`: degrees of roll for full lock (90). Lower turns harder for less tilt.
+- `deadzone` (2°) and `anti_deadzone` (0 to 0.5): the still zone round centre, and how much steer the first degree past
+  it already gives.
+- `curve`: `linear`, `relaxed` (softer centre, more wrist travel for small corrections), `aggressive`, or a number.
+- `invert`, `smooth_ms` (0), `hands` (`both`, `left`, `right`), `activate` (`hold`, `toggle`, `always`), `center`
+  (`grab`: straight is where the hand was when it took the wheel; `level`: level with the car, plus `center_offset`).
+- `[pedals]`: `on`, `deadzone`, `curve`.
+
+The log says `tilt: settings read from ...` with every value, names any line it could not read (the default is kept),
+and says when a hand takes the wheel or lets go. `I76_TILT_LOG=1` adds the roll of each hand and the steer every two
+seconds while steering.
+
+The idea, and the kinds of tuning, follow ALXGtech's [FrameGyroSteer](https://github.com/ALXGtech/FrameGyroSteer), which
+does this for any game on Valve's Steam Frame. No FrameGyroSteer code is used: this is I26-VR's own code, under I26's
+GPL-3.0.
 
 ## What the log says
 
