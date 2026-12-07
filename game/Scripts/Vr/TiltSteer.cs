@@ -121,10 +121,13 @@ public static class TiltSteer
         {
             _logMs = Time.GetTicksMsec();
             GD.Print(string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                $"tilt: roll L {(Left.Engaged ? $"{Left.Roll:+0.0;-0.0}°" : "off")} R {(Right.Engaged ? $"{Right.Roll:+0.0;-0.0}°" : "off")} -> steer {_steer:+0.000;-0.000}, pedal {pedal:+0.00;-0.00}"));
+                $"tilt: roll L {(Left.Engaged ? $"{Shown(Left.Roll):+0.0;-0.0;0.0}°" : "off")} R {(Right.Engaged ? $"{Shown(Right.Roll):+0.0;-0.0;0.0}°" : "off")} -> steer {Shown(_steer, 3):+0.000;-0.000;0.000}, pedal {Shown(pedal, 2):+0.00;-0.00;0.00}"));
         }
         return _read;
     }
+
+    /// <summary>A value rounded for the log, a negative zero made plain zero (it printed "-+0.0" in the 2026-12-07 run).</summary>
+    private static float Shown(float v, int digits = 1) { float r = System.MathF.Round(v, digits); return r == 0f ? 0f : r; }
 
     private static float Trigger(XROrigin3D origin, string node)
         => origin.GetNodeOrNull<XRController3D>(node) is { } c && c.GetHasTrackingData() ? (float)c.GetFloat("trigger") : 0f;
