@@ -1,6 +1,8 @@
 {
  "seen": [
   "game/Scripts/Boot/ExitWatchdog.cs",
+  "game/Scripts/Boot/Main.cs",
+  "game/Scripts/Boot/MainPauseWatch.cs",
   "game/Scripts/Vr/GhostHand.cs",
   "game/Scripts/Vr/JitterLog.cs",
   "game/Scripts/Vr/OpenXrRuntime.cs",
@@ -11,6 +13,6 @@
   "game/Scripts/Vr/VrSession.cs",
   "tests/I76.Game.Tests/BeG0nERecorderTests.cs"
  ],
- "next_id": 7,
- "current_session": "4b06d00f-59ff-438d-82d7-28cd6c18fe4b"
+ "next_id": 9,
+ "current_session": "33b83c9f-d430-4eff-8177-eb7c9f2804b3"
 }

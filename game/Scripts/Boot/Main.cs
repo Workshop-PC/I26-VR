@@ -1063,6 +1063,7 @@ public partial class Main : Node3D
         ShowSignals();
         AddChild(_sim);
         AddChild(new PausedClock { Owner = this, Name = "PausedClock" });
+        AddChild(new PauseWatch { Host = this, Name = "PauseWatch" });   // I26-VR: one log line per pause change, naming its holder (MainPauseWatch.cs)
         var playSettings = I76.Game.Shell.ShellSettings.Load();
         I76.Game.Shell.CheatMarker.Read(playSettings.PlayOptions);   // the original reads the options back after every shell return
         ApplyAudio(playSettings);

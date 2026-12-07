@@ -49,3 +49,17 @@ Answered, with the reason. Raised again only if it gets clearly worse.
 - **Seen:** 2026-12-01
 - **Verdict:** fix later: interstate-76 board row "[PD] move the C# BeG0nE ports into the Lanes plugin's begone/ (fork+PR), with one shared file writer for the open/close/buffer code"
 <!-- inspector {"id": "I-0006", "kind": "DUPLICATE", "path": "game/Scripts/Vr/GhostHand.cs", "detail": "I26-VR/game/Scripts/Vr/JitterLog.cs", "value": 14, "seen": "2026-12-01", "what": "About 14 lines match I26-VR/game/Scripts/Vr/JitterLog.cs, starting at line 91.", "fix": "If it is a shared helper, keep one copy and use it from both places.", "examples": ["from line 91"], "note": "", "session": "574bc71e-e2db-434d-8513-d315cd37114c", "verdict_value": 14} -->
+
+### I-0007 · OVER-HARD · game/Scripts/Boot/Main.cs
+- **What:** 3537 lines: past 1500, splitting it is the job now.
+- **Suggested fix:** Split it move-only on a branch, tagged pre-split-<date>, proven to change nothing (PROTOCOL section 6).
+- **Seen:** 2026-12-07
+- **Verdict:** keep: Main.cs is upstream vahokif/I26's file; the fork stays mergeable with upstream (VR-DESIGN charter rule 4) and puts its own code in new files (MainPauseWatch.cs); a split of this file belongs upstream, not in the fork
+<!-- inspector {"id": "I-0007", "kind": "OVER-HARD", "path": "game/Scripts/Boot/Main.cs", "detail": "", "value": 3537, "seen": "2026-12-07", "what": "3537 lines: past 1500, splitting it is the job now.", "fix": "Split it move-only on a branch, tagged pre-split-<date>, proven to change nothing (PROTOCOL section 6).", "examples": [], "note": "", "session": "33b83c9f-d430-4eff-8177-eb7c9f2804b3", "verdict_value": 3537} -->
+
+### I-0008 · LONG-FUNCTION · game/Scripts/Boot/Main.cs
+- **What:** SpawnCarSteps() at line 1003 is 201 lines long.
+- **Suggested fix:** Pull its separate jobs out into named helpers so each can be read on one screen.
+- **Seen:** 2026-12-07
+- **Verdict:** keep: SpawnCarSteps() is upstream's code; the fork's only line in it creates PauseWatch beside upstream's PausedClock; breaking it into helpers in the fork would turn every upstream merge into a conflict
+<!-- inspector {"id": "I-0008", "kind": "LONG-FUNCTION", "path": "game/Scripts/Boot/Main.cs", "detail": "SpawnCarSteps", "value": 201, "seen": "2026-12-07", "what": "SpawnCarSteps() at line 1003 is 201 lines long.", "fix": "Pull its separate jobs out into named helpers so each can be read on one screen.", "examples": [], "note": "", "session": "33b83c9f-d430-4eff-8177-eb7c9f2804b3", "verdict_value": 201} -->
