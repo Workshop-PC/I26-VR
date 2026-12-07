@@ -5,7 +5,7 @@ namespace I76.Game.Vr;
 /// <summary>
 /// The OpenXR session's events, and the seated recentre: the player's head is put on the driver's eye, facing the car's forward,
 /// once a cockpit is built and tracking has settled, when the runtime asks (its own recentre), and on a long press of either
-/// controller's menu button. Each recentre logs the head before and after, so a log tells "it did nothing" from "it moved".
+/// controller's menu button (a short press is Esc). Each recentre logs the head before and after, so a log tells "it did nothing" from "it moved".
 /// Lives under the root, so it outlives Main's scene.
 /// </summary>
 public partial class VrSession : Node
@@ -14,7 +14,7 @@ public partial class VrSession : Node
     private const double RecentreDelayS = 1.5;
     /// <summary>A runtime that never reports focus (a simulator, say) still gets its recentre after this long.</summary>
     private const double RecentreLateS = 5.0;
-    /// <summary>The menu button held this long recentres (a short press stays the runtime's or the game's).</summary>
+    /// <summary>The menu button held this long recentres (a short press is Esc, ShortPress).</summary>
     private const double LongPressS = 1.0;
 
     private static string? _pending;
@@ -114,9 +114,25 @@ public partial class VrSession : Node
         if (VrRig.Origin is { } o && o.IsInsideTree())
             foreach (var n in o.GetChildren())
                 if (n is XRController3D c && c.IsButtonPressed("menu_button")) down = true;
-        if (!down) { _held = 0; _heldFired = false; return; }
+        if (!down)
+        {
+            if (_held > 0 && !_heldFired) ShortPress();
+            _held = 0; _heldFired = false;
+            return;
+        }
         _held += delta;
         if (_held >= LongPressS && !_heldFired) { _heldFired = true; Recentre("the menu button held"); _pendingFor = RecentreLateS; }
+    }
+
+    /// <summary>
+    /// A short press of the menu button is Esc, the game's menu key (I26-004): it opens the Esc menu while driving and backs out
+    /// of a menu, as on the keyboard. Sent as the keyboard would send it, so Main's own key handling decides what it does.
+    /// </summary>
+    private static void ShortPress()
+    {
+        GD.Print("vr: menu button pressed: Esc");
+        foreach (bool pressed in new[] { true, false })
+            Input.ParseInputEvent(new InputEventKey { Keycode = Key.Escape, PhysicalKeycode = Key.Escape, Pressed = pressed });
     }
 
     /// <summary>The head in the origin's frame (the eye): where it is and its yaw, game sense (right positive).</summary>

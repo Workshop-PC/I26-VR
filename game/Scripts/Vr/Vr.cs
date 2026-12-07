@@ -71,6 +71,8 @@ public static class Vr
         host.GetTree().Root.CallDeferred(Node.MethodName.AddChild, new VrSession { Name = "VrSession" });
         // BeG0nE's jitter recorder: writes only while the headset session runs (Lanes PROTOCOL section 18)
         VrRecorders.Start(xr, host.GetTree().Root);
+        // the menus' and the HUD's picture on a quad, and the controllers' ray as the mouse (I26-004)
+        host.GetTree().Root.CallDeferred(Node.MethodName.AddChild, new VrPanel { Name = "VrPanel" });
     }
 
     /// <summary>The mirror mode the player chose, held to <see cref="MirrorCap"/> in VR.</summary>

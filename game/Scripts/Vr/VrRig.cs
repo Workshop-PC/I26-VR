@@ -22,6 +22,9 @@ public static class VrRig
     }
     private static XROrigin3D? _origin;
 
+    /// <summary>The render layers the cockpit is drawn on (the hands' markers, VrPanel's quad): the XR camera sees them.</summary>
+    public static uint Layers { get; private set; } = 1;
+
     /// <summary>A hand's marker until hands are modelled: a small block where the controller's grip is (metres; the game's units are metres).</summary>
     private static readonly Vector3 HandBlock = new(0.04f, 0.03f, 0.10f);
 
@@ -35,6 +38,7 @@ public static class VrRig
         car.AddChild(origin);
         origin.Current = true;
         Origin = origin;
+        Layers = layers;
         VrSession.Recentre("a new cockpit");
         return cam;
     }

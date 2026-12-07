@@ -7,18 +7,21 @@
   "game/Scripts/Vr/GhostHand.cs",
   "game/Scripts/Vr/JitterLog.cs",
   "game/Scripts/Vr/OpenXrRuntime.cs",
+  "game/Scripts/Vr/PanelRay.cs",
   "game/Scripts/Vr/TiltSteer.cs",
   "game/Scripts/Vr/TiltSteerMath.cs",
   "game/Scripts/Vr/Vr.cs",
+  "game/Scripts/Vr/VrPanel.cs",
   "game/Scripts/Vr/VrRecorders.cs",
   "game/Scripts/Vr/VrRig.cs",
   "game/Scripts/Vr/VrScale.cs",
   "game/Scripts/Vr/VrSession.cs",
   "game/Scripts/Vr/WheelGhost.cs",
   "tests/I76.Game.Tests/BeG0nERecorderTests.cs",
+  "tests/I76.Game.Tests/PanelRayTests.cs",
   "tests/I76.Game.Tests/TiltSteerMathTests.cs",
   "tests/I76.Game.Tests/WheelGhostTests.cs"
  ],
- "next_id": 14,
+ "next_id": 16,
  "current_session": "b551d234-5216-4c27-a0c8-f60bedb0fb61"
 }
